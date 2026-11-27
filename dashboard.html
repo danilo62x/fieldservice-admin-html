@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Dashboard — ServPanel</title>
+
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/menu.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="space-y-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-title-sm font-bold text-heading">Dashboard</h1>
+          <p class="mt-1 text-sm text-muted">Visão geral das operações de campo dos últimos 30 dias.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select class="surface-card h-10 rounded-lg border border-themed bg-card-bg px-3 text-sm text-body outline-none focus:border-brand-300">
+            <option>Últimos 30 dias</option>
+            <option>Últimos 7 dias</option>
+            <option>Este mês</option>
+          </select>
+          <button class="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">Nova OS</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div id="stats-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+
+      <!-- OS por mês + Status de OS -->
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <section class="surface-card xl:col-span-2 rounded-2xl border shadow-theme-sm">
+          <header class="border-b border-themed px-5 py-4 md:px-6">
+            <h3 class="text-base font-semibold text-heading">Ordens de Serviço por mês</h3>
+            <p class="mt-0.5 text-xs text-muted">Comparativo de volume no semestre</p>
+          </header>
+          <div id="os-list" class="space-y-4 p-5 md:p-6"></div>
+        </section>
+
+        <section class="surface-card rounded-2xl border shadow-theme-sm">
+          <header class="border-b border-themed px-5 py-4 md:px-6">
+            <h3 class="text-base font-semibold text-heading">Status das OS</h3>
+            <p class="mt-0.5 text-xs text-muted">Distribuição atual</p>
+          </header>
+          <ul id="status-list" class="space-y-4 p-5 md:p-6"></ul>
+        </section>
+      </div>
+
+      <!-- Ordens recentes -->
+      <section class="surface-card rounded-2xl border shadow-theme-sm">
+        <header class="border-b border-themed px-5 py-4 md:px-6">
+          <h3 class="text-base font-semibold text-heading">Ordens de Serviço recentes</h3>
+          <p class="mt-0.5 text-xs text-muted">Últimas ordens abertas ou encerradas</p>
+        </header>
+        <div class="overflow-x-auto p-5 md:p-6">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-themed text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th class="py-3 pr-4 font-medium">OS</th>
+                <th class="py-3 pr-4 font-medium">Cliente</th>
+                <th class="py-3 pr-4 font-medium">Técnico</th>
+                <th class="py-3 pr-4 font-medium">Tipo</th>
+                <th class="py-3 pr-4 font-medium">Status</th>
+                <th class="py-3 pr-4 font-medium">Data</th>
+              </tr>
+            </thead>
+            <tbody id="activity-rows" class="divide-y divide-themed"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script>
+    const STATS = [
+      { title: 'OS Abertas', value: '47', icon: 'zap', accent: 'brand', trend: 'up', delta: '12,5%' },
+      { title: 'Técnicos Ativos', value: '18', icon: 'users', accent: 'success', trend: 'up', delta: '5,9%' },
+      { title: 'Clientes', value: '312', icon: 'user', accent: 'warning', trend: 'up', delta: '8,3%' },
+      { title: 'Equipamentos', value: '1.084', icon: 'package', accent: 'info', trend: 'down', delta: '1,2%' },
+    ];
+    const BG = { brand: 'bg-brand-50 dark:bg-brand-500/15', success: 'bg-success-50 dark:bg-success-500/15', warning: 'bg-warning-50 dark:bg-warning-500/15', error: 'bg-error-50 dark:bg-error-500/15', info: 'bg-blue-light-50 dark:bg-blue-light-500/15' };
+    const COL = { brand: 'text-brand-500', success: 'text-success-600', warning: 'text-warning-600', error: 'text-error-500', info: 'text-blue-light-500' };
+
+    document.getElementById('stats-grid').innerHTML = STATS.map((s) => `
+      <div class="surface-card rounded-2xl border p-5 shadow-theme-sm md:p-6">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl ${BG[s.accent]}">
+          <span class="${COL[s.accent]}">${icon(s.icon, { size: 22 })}</span>
+        </div>
+        <div class="mt-5 flex items-end justify-between">
+          <div>
+            <span class="text-sm text-muted">${s.title}</span>
+            <h4 class="mt-2 font-bold text-heading text-title-sm">${s.value}</h4>
+          </div>
+          <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${s.trend === 'up' ? 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500' : 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'}">
+            ${icon(s.trend === 'up' ? 'arrow-up' : 'arrow-down', { size: 12, strokeWidth: 2.5 })} ${s.delta}
+          </span>
+        </div>
+      </div>`).join('');
+
+    const OS_MONTHLY = [
+      { label: 'Jan', value: 52, total: 52 },
+      { label: 'Fev', value: 65, total: 65 },
+      { label: 'Mar', value: 80, total: 80 },
+      { label: 'Abr', value: 71, total: 71 },
+      { label: 'Mai', value: 90, total: 90 },
+      { label: 'Jun', value: 47, total: 47 },
+    ];
+    const maxOS = Math.max(...OS_MONTHLY.map((r) => r.value));
+    document.getElementById('os-list').innerHTML = OS_MONTHLY.map((r) => `
+      <div class="flex items-center gap-4">
+        <span class="w-12 text-xs font-medium text-muted">${r.label}</span>
+        <div class="flex h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+          <div class="bg-brand-500 transition-all" style="width: ${Math.round((r.value / maxOS) * 100)}%"></div>
+        </div>
+        <span class="w-12 text-right text-sm font-medium text-heading">${r.total}</span>
+      </div>`).join('');
+
+    const OS_STATUS = [
+      { label: 'Abertas', count: '47', delta: '+5', bg: 'bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400' },
+      { label: 'Em andamento', count: '23', delta: '+2', bg: 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500' },
+      { label: 'Concluídas', count: '318', delta: '+38', bg: 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500' },
+      { label: 'Canceladas', count: '12', delta: '-1', bg: 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500' },
+    ];
+    document.getElementById('status-list').innerHTML = OS_STATUS.map((s) => `
+      <li class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-bold ${s.bg}">${s.count}</span>
+          <p class="text-sm font-medium text-heading">${s.label}</p>
+        </div>
+        <span class="text-xs font-semibold ${s.delta.startsWith('-') ? 'text-error-500' : 'text-success-600'}">${s.delta}</span>
+      </li>`).join('');
+
+    const ACTIVITY = [
+      { os: 'OS-2047', initials: 'TL', cliente: 'Eletro Souza Ltda', tecnico: 'Tiago Lima', tipo: 'Manutenção', status: 'Em andamento', date: 'Hoje, 08:30' },
+      { os: 'OS-2046', initials: 'CA', cliente: 'Indústrias Almeida', tecnico: 'Carla Andrade', tipo: 'Instalação', status: 'Concluída', date: 'Hoje, 07:15' },
+      { os: 'OS-2045', initials: 'RF', cliente: 'Mercado BomPreço', tecnico: 'Rodrigo Ferreira', tipo: 'Inspeção', status: 'Aberta', date: 'Ontem, 17:40' },
+      { os: 'OS-2044', initials: 'JB', cliente: 'Condomínio Villa Verde', tecnico: 'Juliana Barros', tipo: 'Reparo', status: 'Cancelada', date: 'Ontem, 14:00' },
+      { os: 'OS-2043', initials: 'MC', cliente: 'Hospital São Rafael', tecnico: 'Marcos Costa', tipo: 'Manutenção', status: 'Concluída', date: '25/06/2026' },
+    ];
+    function statusClass(s) {
+      if (s === 'Concluída') return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500';
+      if (s === 'Em andamento') return 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-500';
+      if (s === 'Aberta') return 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400';
+      return 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500';
+    }
+    document.getElementById('activity-rows').innerHTML = ACTIVITY.map((r) => `
+      <tr class="text-body">
+        <td class="py-3 pr-4 font-mono text-xs text-muted">${r.os}</td>
+        <td class="py-3 pr-4">
+          <div class="flex items-center gap-3">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">${r.initials}</span>
+            <span class="text-heading">${r.cliente}</span>
+          </div>
+        </td>
+        <td class="py-3 pr-4">${r.tecnico}</td>
+        <td class="py-3 pr-4">${r.tipo}</td>
+        <td class="py-3 pr-4"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(r.status)}">${r.status}</span></td>
+        <td class="py-3 pr-4 text-muted">${r.date}</td>
+      </tr>`).join('');
+  </script>
+</body>
+</html>
